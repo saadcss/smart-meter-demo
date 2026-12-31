@@ -208,7 +208,7 @@ document.addEventListener('keydown',e=>{if(!cur||e.ctrlKey||e.metaKey)return;if(
 addEventListener('resize',()=>{if(tab==='net')DRAW.net()});document.fonts&&document.fonts.ready.then(wires);render();
 const GUIDE=[['#enter','Tap here to type the readings, M1 to M8.'],['#lossb','Choose 0%, 5% or 10% loss.'],['.bn .hero:first-child','See the result here. Swipe it to see consumption.'],['[data-tab=net],[data-tab=tab]','Open these for the drawing and the details.']],FIRST=()=>$('#enter');
 // first-time guide: points at the real buttons, shows once, the ? button opens it again
-let gi=-1,gOff=[],kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);const SEEN='taqa-guide-v6',seen1=()=>{try{return localStorage.getItem(SEEN)}catch(e){return 1}};
+let gi=-1,gOff=[],kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);const SEEN='taqa-guide-mobile',seen1=()=>{try{return localStorage.getItem(SEEN)}catch(e){return 1}};
 function guide(k){const g=$('#guide'),box=g.parentNode;if(gi<0){gOff=[...box.children].filter(e=>e!==g&&!e.inert);gOff.forEach(e=>e.inert=true);g.hidden=false}gi=k;
  const [q,t]=GUIDE[k],last=k===GUIDE.length-1;$('#tip').innerHTML=`<small>${k+1} of ${GUIDE.length}</small><p id="gt">${t}</p><div><button data-g="x">${last?'':'Skip'}</button><button class="nx" data-g="${last?'x':'n'}">${last?'Start':'Next'}</button></div>`;if(last)$('#tip [data-g=x]').hidden=true;
  $$(q)[0].scrollIntoView({block:'nearest'});if(box.id==='app')box.scrollTop=0;place();(kb?$('#tip .nx'):$('#tip')).focus({preventScroll:true})}
