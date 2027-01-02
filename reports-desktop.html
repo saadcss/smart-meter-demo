@@ -40,6 +40,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch}#
 .xq{display:flex;gap:6px;flex:1 0 100%}.agf .xq button{min-height:42px;padding:0 4px;background:#eef2f8;border:0;color:var(--act)}
 #dayb{padding:10px 20px 0}.rp #dayb{display:none}@media print{#dayb{display:none}}h1{margin-right:6px}#pg{margin-right:auto}header .bt{padding:0 11px}@media(min-width:1291px) and (max-width:1460px){.hub .ad{min-height:3.9em}}#agp{padding:16px 20px 28px}body:not(.rp) #agp{display:none}.rp main,.rp #flow,.rp .how,.rp #print,.rp header>:not(#logo):not(h1):not(#pg){display:none!important}
 .agw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}.agt{border-collapse:collapse;width:100%;font-size:14px}.agt th,.agt td{padding:8px 12px;text-align:left;border-bottom:1px solid #eceff1;white-space:nowrap}.agt th{white-space:normal;vertical-align:bottom;color:#5f6b73;font-weight:600;line-height:1.3}.agt .n{text-align:right}.agt tbody tr:hover td{background:#e8eff9}.agt tr.l0:not(.flat) td{font-weight:700;background:#f7f9fa}.agt tr:last-child td{border-bottom:0}
+.agq{display:flex;flex-wrap:wrap;gap:8px;flex:1 0 100%}.agq button[aria-pressed=true]{background:#e4ecf8;border-color:var(--act);color:#1f4a8a}
 @media print{.agtabs,.agf{display:none!important}.agt{font-size:10px}.agt th,.agt td{padding:4px 5px;white-space:normal}}
 </style></head><body><p id="small">This page is made for a computer. <a href="reports-app.html">Open the mobile version</a></p>
 <header><img id="logo" src="https://www.taqa.com.eg/data/uploads/taqa_logo/power_logo.png" alt="TAQA Power" onerror="this.hidden=true"><h1>Meter and loss simulator</h1><div class="seg" id="pg" role="group" aria-label="Page"><button data-page="net" aria-pressed="true">Network</button><button data-page="agg" aria-pressed="false">Reports</button></div><button class="bt" id="rnd">Random numbers</button><span class="lab" id="al">Loss for all</span><div class="seg" role="group" aria-labelledby="al"><button data-all="0">0%</button><button data-all="5">5%</button><button data-all="10">10%</button></div><button class="bt" id="cb" aria-pressed="true">Hide calculation</button><button class="bt" id="reset">Clear all</button><button class="bt" id="xl">Export to Excel</button><button class="bt" id="pr">Print or PDF</button><button class="bt" id="help" aria-label="How to use this page">?</button></header>
@@ -138,7 +139,7 @@ $('#dayb').addEventListener('change',()=>setPlace($('#citys').value,$('#days').v
 const packed=()=>{put();return JSON.stringify({city,day,n:seed,d:CITIES.map(c=>DAYS.map(d=>[...DB[c][d].r,...PAR.map(p=>DB[c][d].l[p])]))})},unpack=o=>{if(!o||!Array.isArray(o.d)||o.d.length!==CITIES.length||o.d.some(x=>x.length!==DAYS.length))return;eachDay((c,d,k,n)=>{const v=o.d[k][n];DB[c][d]={r:v.slice(0,8),l:Object.fromEntries(PAR.map((p,j)=>[p,v[8+j]]))}});if(DB[o.city])city=o.city;if(DAYS.includes(o.day))day=o.day;seed=+o.n||0};
 function saveXlsx(book,name){const a=document.createElement('a');a.href=URL.createObjectURL(makeXlsx(book));a.download=name+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 // ---- reports. They work on one network that holds all cities, so inside this block M, NET, ids and the rest mean that network, not the city on screen.
-let aggDraw,cityPick;(function(NET0,M0,ids0,use0,PAR0){
+let aggDraw,cityPick,pageTo;(function(NET0,M0,ids0,use0,PAR0){
 const key=(c,i)=>c+'|'+i,NET=CITIES.flatMap(c=>NET0.map(([k,n,ms,co])=>[k,`${c} ${n}`,ms.map(([i,l])=>[key(c,i),l]),co,c])),
  M={},KID={},ENT={};NET.forEach(e=>e[2].forEach(([i,l])=>{const[c,o]=i.split('|'),p=M0[o].p&&key(c,M0[o].p);M[i]={k:e[0],name:e[1],l,p,city:c};ENT[i]=e;if(p)(KID[p]=KID[p]||[]).push(i)}));
 const ids=Object.keys(M),kids=p=>KID[p]||[],E=i=>ENT[i],full=i=>`${M[i].name} ${M[i].l}`,cof=c=>NET.filter(e=>e[3]===c),PAR=CITIES.flatMap(c=>PAR0.map(p=>key(c,p))),FP=ids.filter(i=>M[i].k==='fac'),
@@ -206,15 +207,37 @@ aggDraw=function(msg){const D=AGG[agg],ok=aggOk(),plain='plain' in $('#agp').dat
  $('.agg1').textContent=c?'Generate Report':'Search';$('#agx').textContent=c?'Export Excel File':'New Export';
  const gap=ok?inPeriod().filter(d=>!has(d)).map(short):[];
  $('#agb').innerHTML=!ok?`<p class="agm">${msg||aggErr()}</p>`:!n?'<p class="agm">Nothing matches the search and filters.</p>':`<h2>${D.t}</h2><p class="agn">${period()}.${plain?'':' '+D.note}${gap.length?` <b>No readings on ${gap.length>5?`${gap.length} of these ${inPeriod().length} days`:gap.join(', ')}, counted as zero.</b>`:''}</p>${$('#agp').dataset.as==='cards'?aggCards(D):aggTable(D)}`};
-function aggBook(){const D=AGG[agg];return[{name:D.t,w:24,w2:27,rows:[D.cols.map(c=>c[0]),...aggRows(D).map(([,c])=>c.map((v,j)=>D.cols[j][1]==='n'&&v!==null?{n:v}:v)),[],[`Readings of ${period()}, sample data`]]}]}
+function aggBook(){const D=AGG[agg];return[{name:D.t,w:24,w2:27,rows:[D.cols.map(c=>c[0]),...aggRows(D).map(([,c])=>c.map((v,j)=>D.cols[j][1]==='n'&&v!==null?{n:v}:v)),[],[`Readings of ${period()}, ${Object.keys(MS).filter(k=>G[k].length).map(k=>G[k].join(', ')).join('; ')||'all cities'}${find.trim()?`, search: ${find.trim()}`:''}, sample data`]]}]}
 const aggExport=()=>{if(aggOk())saveXlsx(aggBook(),`TAQA ${AGG[agg].t} ${fileDays()}`)};
 $('#agp').innerHTML=`<div class="agtabs" role="group" aria-label="Report">${Object.keys(AGG).map(k=>`<button data-agg="${k}">${AGG[k].t}</button>`).join('')}</div>
- <form class="agf" novalidate>${Object.keys(MS).map(k=>`<details class="agd" data-f="${k}"></details>`).join('')}${dateBox('agd','From')}${dateBox('age','To')}<label>Search<input type="search" id="ags" autocomplete="off"></label><button class="agg1"></button><button type="button" id="agx" disabled></button><small>Readings cover ${SPAN}. For one day, fill From only.</small></form><div id="agb" aria-live="polite"></div>`;
+ <form class="agf" novalidate>${Object.keys(MS).map(k=>`<details class="agd" data-f="${k}"></details>`).join('')}${dateBox('agd','From')}${dateBox('age','To')}<label>Search<input type="search" id="ags" autocomplete="off"></label><button class="agg1"></button><button type="button" id="agx" disabled></button><small>Readings cover ${SPAN}.</small></form><div id="agb" aria-live="polite"></div>`;
 $('#agp').addEventListener('click',e=>{const q=e.target.closest('summary');if(q&&q.getAttribute('aria-disabled'))return e.preventDefault();const b=e.target.closest('button');if(!b)return;if(b.dataset.clr){const k=b.dataset.clr;G[k]=[];filters();aggDraw()}else if(b.dataset.agg){agg=b.dataset.agg;aggDraw();b.scrollIntoView({block:'nearest',inline:'nearest'})}else if(b.id==='agx')aggExport()});
 $('#agp').addEventListener('change',e=>{const d=e.target.closest('[data-f]');if(!d)return;G[d.dataset.f]=[...d.querySelectorAll('input:checked')].map(x=>x.value);filters();aggDraw()});
 $('#ags').addEventListener('input',e=>{find=e.target.value;aggDraw()});
 $('.agf').addEventListener('submit',e=>{e.preventDefault();aggFrom=$('#agd').value;if(aggFrom&&!$('#age').value)$('#age').value=aggFrom;aggTo=$('#age').value;aggDraw(aggFrom?'':'Choose a From date first. The report needs it.')});
-['#agd','#age'].forEach(q=>$(q).addEventListener('input',()=>{if(aggFrom){aggFrom=aggTo='';aggDraw()}}));filters();aggDraw();
+// ---- desktop only: the report opens on the last 30 days and follows every change at once
+const LAST=DAYS.at(-1),VIEW='taqa-sim-reports-desk',MO=[...new Set(DAYS.map(d=>d.slice(0,7)))].map(m=>DAYS.filter(d=>d.startsWith(m))).filter(L=>L.length>1),
+ QS=[['1 day',LAST,LAST],['7 days',DAYS.at(-7),LAST],['30 days',DAYS.at(-30),LAST],...MO.map(L=>[dayText(L[0],{month:'long'}),L[0],L.at(-1)]),['All',DAYS[0],LAST]];
+const span=(a,b)=>{aggFrom=a;aggTo=b;$('#agd').value=a;$('#age').value=b};
+$('.agf').insertAdjacentHTML('afterbegin',`<div class="agq" role="group" aria-label="Dates">${QS.map(([t],n)=>`<button type="button" data-q="${n}">${t}</button>`).join('')}</div>`);
+const draw0=aggDraw;aggDraw=function(msg){draw0(msg);if(!CITIES.some(c=>DAYS.some(d=>hasC(c,d))))$('#agb').innerHTML='<div class="agm"><p>No readings yet. Add them first, and the reports show here.</p><button type="button" class="bt" data-fill>Random numbers for every day</button></div>';$$('[data-q]').forEach(b=>b.setAttribute('aria-pressed',QS[b.dataset.q][1]===aggFrom&&QS[b.dataset.q][2]===aggTo));
+ try{sessionStorage.setItem(VIEW,JSON.stringify({G,find,agg,a:aggFrom,b:aggTo,on:document.body.classList.contains('rp')}))}catch(e){}};
+$('.agq').addEventListener('click',e=>{const b=e.target.closest('button');if(b){span(...QS[b.dataset.q].slice(1));aggDraw()}});
+// From after To moves the other date, so the dates are never the wrong way round
+['#agd','#age'].forEach(q=>$(q).addEventListener('change',()=>{const a=$('#agd'),b=$('#age');if(a.value&&b.value&&a.value>b.value){if(q==='#agd')b.value=a.value;else a.value=b.value}aggFrom=a.value;aggTo=b.value||a.value;aggDraw()}));
+// An open list closes with Escape, a click outside or when another list opens. Ticking a box keeps the place in the list
+const shut=k=>$$('.agd[open]').forEach(d=>{if(d!==k)d.open=false});
+document.addEventListener('click',e=>{if(e.target.isConnected)shut(e.target.closest('.agd'))});
+document.addEventListener('keydown',e=>{const d=$('.agd[open]');if(e.key==='Escape'&&d){d.open=false;d.querySelector('summary').focus()}});
+$('#agp').addEventListener('change',e=>{const d=e.target.closest?e.target.closest('[data-f]'):null;if(!d&&e.target.type==='checkbox'){const n=[...$$('.agd[open] input')].find(x=>x.value===e.target.value);if(n)n.focus()}});
+// Network and Reports are steps in the browser's history, and a reload stays on the same page with the same choices
+const page=r=>{document.body.classList.toggle('rp',r);$$('[data-page]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.page==='agg')===r));shut();aggDraw();scrollTo(0,0)};
+pageTo=r=>{if(r===document.body.classList.contains('rp'))return;try{history.pushState({rp:r},'')}catch(e){}page(r)};
+addEventListener('popstate',e=>page(!!(e.state&&e.state.rp)));
+addEventListener('DOMContentLoaded',()=>{let on=false,a=DAYS.at(-30),b=LAST;try{const o=JSON.parse(sessionStorage.getItem(VIEW));if(o){if(DAYS.includes(o.a)&&DAYS.includes(o.b)&&o.a<=o.b){a=o.a;b=o.b}if(AGG[o.agg])agg=o.agg;for(const k in G)if(Array.isArray(o.G[k]))G[k]=o.G[k];find=String(o.find||'');$('#ags').value=find;on=!!o.on}}catch(e){}
+ if(on){try{history.replaceState({rp:true},'')}catch(e){}}span(a,b);filters();page(on)});
+$('#agb').addEventListener('click',e=>{if(e.target.closest('[data-fill]')){$('#rnd').click();aggDraw()}});
+document.addEventListener('click',e=>{if(e.target.id==='undo'&&document.body.classList.contains('rp'))setTimeout(aggDraw)});
 })(NET,M,ids,use,PAR);
 // ---- what the numbers mean (only from the readings and the loss % on screen)
 // energy a station sends so that this factory meter gets its reading
@@ -271,7 +294,7 @@ $('#net').addEventListener('keydown',e=>{const n=FM.indexOf(e.target.dataset.id)
 $('#net').addEventListener('paste',e=>{const n=FM.indexOf(e.target.dataset.id);if(n<0)return;const V=e.clipboardData.getData('text').trim().split(/[\t\r\n]+/);if(V.length<2)return;e.preventDefault();const N=V.slice(0,8-n).map(parse);if(N.some(isNaN))return er(e.target,true);const o=state();N.forEach((v,k)=>edit(FM[n+k],v));render();toast(`${N.length} readings pasted`,o)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel){sel=null;render()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button'),d=b?b.dataset:{};
- if(b){if(d.page){const r=d.page==='agg';document.body.classList.toggle('rp',r);$$('[data-page]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(r)aggDraw();scrollTo(0,0)}else if(d.pick)pick(d.pick);else if(d.lr){LR[d.p]=+d.lr;balance();render()}else if(d.all){setAll(+d.all);render()}else if(d.t){view=d.t;report()}
+ if(b){if(d.page)pageTo(d.page==='agg');else if(d.pick)pick(d.pick);else if(d.lr){LR[d.p]=+d.lr;balance();render()}else if(d.all){setAll(+d.all);render()}else if(d.t){view=d.t;report()}
   else if(b.id==='rnd'){const o=snapAll();randomReadings();render();toast(FILLED,o)}else if(b.id==='reset'){const o=snapAll();clearAll();render();toast('All cleared',o)}else if(b.id==='undo'){undoTo($('#toast').undo);$('#toast').classList.remove('on');render()}
   else if(b.id==='unpick'){const i=sel;sel=null;render();kb&&$(`[data-pick="${i}"]`).focus()}else if(b.id==='xl')exportXlsx();else if(b.id==='pr')print();else if(b.id==='help')guide(0);else if(b.id==='cb'){const h=document.body.classList.toggle('nocalc');b.textContent=h?'Show calculation':'Hide calculation';b.setAttribute('aria-pressed',!h);wires()}return}
  const x=e.target.closest('[data-box]'),t=e.target.closest('#rep tr[data-ids]');if(x&&!e.target.closest('input,.seg'))pick(x.dataset.box);else if(t&&M[t.dataset.ids])pick(t.dataset.ids);else if(sel&&!e.target.closest('[data-box],#side,header')){sel=null;render()}});
