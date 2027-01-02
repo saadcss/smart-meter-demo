@@ -89,6 +89,7 @@ button.hi,.xb button{display:block;width:100%;padding:0;font:inherit;color:inher
 .dc{margin:10px 0 0!important;padding:13px 14px!important}.dc figcaption{font-weight:700;font-size:15.5px;margin-bottom:8px}.dc .xl{margin:4px 0 -10px}.dl{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13.5px;color:var(--mut);margin-bottom:4px}.dl b{color:var(--ink)}.dl i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.dl .da{width:14px;height:0;border-radius:0;border-top:2px dashed #6b767e;vertical-align:4px}.dc figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.dc figcaption em{float:none!important;font-size:13px;font-weight:600!important;text-align:right;color:var(--mut)!important;padding:0!important}
 .ln{display:block;width:100%;touch-action:pan-y;cursor:crosshair;outline-offset:4px;border-radius:6px}.ln text{font-size:11.5px;fill:#5c6870}.ln .gr{stroke:#e4e8eb}.ln .rf{stroke:#6b767e;stroke-width:1.5;stroke-dasharray:5 4}.ln .li{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.ln .cu path{stroke:#6b767e}.ln .cu circle{stroke:#fff;stroke-width:2}
 .dh{display:grid;grid-template-columns:1fr auto;gap:5px 10px;width:100%;padding:7px 0;text-align:left;font:inherit;font-size:14.5px;color:inherit}button.dh{min-height:44px}.dh>i{grid-column:1/-1;position:relative;display:block;height:8px;border-radius:4px;background:#eef1f3}.dh>i>i{display:block;height:100%;border-radius:4px;background:#2b5fab}.dh>i.g>i{background:#0a8a5c}.dh.hi>i>i{background:#c94438}.dh u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}.dn{margin:4px 0 0!important;font-size:13px!important;color:var(--mut)}.dc .xb i{background:#0a8a5c}.dc .xb .we i{background:#8fb8a6}
+#dayb #dayo{flex:1 1 0;width:auto;min-width:0;padding:0 24px 0 10px;text-align:left;font-size:16px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%235c6870' stroke-width='1.800'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 9px center}
 </style></head><body><div id="app"><header></header><div id="dayb"></div>
 <section class="scr" id="s-home" aria-label="Home"></section>
 <section class="scr" id="s-net" aria-label="Network" hidden><div class="seg" role="group" aria-label="Hub"><button data-h="A">Hub A</button><button data-h="B">Hub B</button></div><div class="pages"><div class="page" data-p="A"></div><div class="page" data-p="B"></div></div><div class="dots" aria-hidden="true"><i></i><i></i></div><p class="hint">Swipe to change hub. Tap a box to open it.</p></section>
@@ -166,7 +167,9 @@ const CITIES=['Cairo','Giza','Alexandria','Suez','Beni Suef','Damietta'],SIZE=[1
  'CO2F2':['South Industrial Area','Zone 4']};
 const addr=e=>`<p class="ad"><span>${ADDR[e[1]][1]}</span> <span>${ADDR[e[1]][0]}</span></p>`;
 // Daily readings: one set of factory readings and loss % for each city and day. Empty until readings are typed or Random numbers is pressed.
-const DAYS=[];for(let t=Date.UTC(2026,9,1);t<=Date.UTC(2027,0,1);t+=864e5)DAYS.push(new Date(t).toISOString().slice(0,10));
+const DAYS=[];const LOCAL=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};for(let t=Date.UTC(2026,9,1);t<=Math.max(Date.UTC(2027,0,1),LOCAL());t+=864e5)DAYS.push(new Date(t).toISOString().slice(0,10));
+// The other report pages know the first BASE days only. Later days are kept under their own name, so all the pages can share the same readings
+const BASE=93,TODAY=DAYS.at(-1),LATER=DAYS.slice(BASE),LKEY='taqa-sim-reports-later';document.addEventListener('visibilitychange',()=>{if(!document.hidden&&new Date(LOCAL()).toISOString().slice(0,10)>TODAY)location.reload()});
 const DB={};let seed=0,city=CITIES[0],day=DAYS[DAYS.length-1];
 const empty=()=>({r:Array(8).fill(0),l:Object.fromEntries(PAR.map(p=>[p,0]))}),WE=Object.fromEntries(DAYS.map(d=>[d,[5,6].includes(new Date(d+'T12:00').getDay())])),weekend=d=>WE[d],
  eachDay=f=>CITIES.forEach((c,k)=>DAYS.forEach((d,n)=>f(c,d,k,n))),put=()=>{DB[city][day]=state()},here=()=>load(DB[city][day]);
@@ -175,19 +178,24 @@ const snapAll=()=>{put();return{all:Object.fromEntries(CITIES.map(c=>[c,{...DB[c
 // Random numbers fills every day in every city: a level for each meter, less on Friday and Saturday and a little less towards winter, two unusual days,
 // some points that always lose 10%, one point whose loss rises for a time and, in some cities, one missed reading. One city has both problems in the last days.
 // The numbers depend only on how many times the button was pressed, so the same press gives the same readings in every report page.
-randomReadings=function(){seed++;const late=seed%CITIES.length,N=DAYS.length;CITIES.forEach((c,q)=>{let s=(seed*7919+q*104729)>>>0;const R=()=>{s=s+0x6D2B79F5>>>0;let x=Math.imul(s^s>>>15,1|s);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296},n=k=>Math.floor(R()*k);for(let k=0;k<5;k++)R();
+randomReadings=function(){seed++;fillDays(0);here()};
+function fillDays(first){const late=seed%CITIES.length,N=BASE;CITIES.forEach((c,q)=>{let s=(seed*7919+q*104729)>>>0;const R=()=>{s=s+0x6D2B79F5>>>0;let x=Math.imul(s^s>>>15,1|s);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296},n=k=>Math.floor(R()*k);for(let k=0;k<5;k++)R();
  const work=k=>{while(weekend(DAYS[k]))k--;return k},last=q===late,base=Array.from({length:8},()=>(300+20*n(26))*SIZE[q]),rest=base.map(()=>.45+R()*.4),
-  hi=[[n(8),work(8+n(40))],[n(8),work(last?N-3:50+n(38))]],miss=(seed+q)%2?[-1,0]:[n(8),work(8+n(80))],PP=[...PAR],bad=PP.splice(n(8),1)[0],from=last?N-9:10+n(60),to=last?N:from+8+n(22),poor=PP.filter(()=>R()<.15);
- DAYS.forEach((d,k)=>DB[c][d]={r:base.map((b,m)=>m===miss[0]&&k===miss[1]?0:20*Math.round(b*(weekend(d)?rest[m]:1)*(1.05-.1*k/N)*(.93+R()*.14)*(hi.some(h=>h[0]===m&&h[1]===k)?1.8:1)/20)),l:Object.fromEntries(PAR.map(p=>[p,poor.includes(p)||p===bad&&k>=from&&k<to?10:5]))})});here()};
-const dayText=(d,o)=>new Date(d+'T12:00').toLocaleDateString('en-GB',o||{day:'numeric',month:'long',year:'numeric'}),shortDay=()=>`${city}, ${short(day)}`,short=d=>dayText(d,{day:'numeric',month:'short'}),MON=d=>dayText(d,{month:'long',year:'numeric'}),
- drawDay=()=>{const n=DAYS.indexOf(day);$('#citys').value=city;$('#days').value=day;$('[data-day="-1"]').disabled=!n;$('[data-day="1"]').disabled=n===DAYS.length-1};
+  hi=[[n(8),work(8+n(40))],[n(8),work(last?N-3:50+n(38))]],miss=(seed+q)%2?[-1,0]:[n(8),work(8+n(80))],PP=[...PAR],bad=PP.splice(n(8),1)[0],from=last?N-9:10+n(60),to=last?1/0:from+8+n(22),poor=PP.filter(()=>R()<.15);
+ DAYS.forEach((d,k)=>{const o={r:base.map((b,m)=>m===miss[0]&&k===miss[1]?0:20*Math.round(b*(weekend(d)?rest[m]:1)*(1.05-.1*Math.min(k,N)/N)*(.93+R()*.14)*(hi.some(h=>h[0]===m&&h[1]===k)?1.8:1)/20)),l:Object.fromEntries(PAR.map(p=>[p,poor.includes(p)||p===bad&&k>=from&&k<to?10:5]))};if(k>=first)DB[c][d]=o})})}
+const dayText=(d,o)=>new Date(d+'T12:00').toLocaleDateString('en-GB',o||{day:'numeric',month:'long',year:'numeric'}),shortDay=()=>`${city}, ${day===TODAY?'today':short(day)}`,short=d=>dayText(d,{day:'numeric',month:'short'}),MON=d=>dayText(d,{month:'long',year:'numeric'}),
+ drawDay=()=>{const n=DAYS.indexOf(day);$('#citys').value=city;$('#dayo').textContent=day===TODAY?'Today':dayText(day,{weekday:'short',day:'numeric',month:'short'});$('[data-day="-1"]').disabled=!n;$('[data-day="1"]').disabled=n===DAYS.length-1};
 function setPlace(c,d){if(!DB[c]||!DB[c][d]||c===city&&d===day)return;put();city=c;day=d;here();$('#toast').classList.remove('on');drawDay();render()}
-$('#dayb').innerHTML=`<label><span>City</span><select id="citys" aria-label="City">${CITIES.map(c=>`<option>${c}</option>`).join('')}</select></label><label><span>Day</span><select id="days" aria-label="Day">${[...new Set(DAYS.map(MON))].map(m=>`<optgroup label="${m}">${DAYS.filter(d=>MON(d)===m).map(d=>`<option value="${d}">${dayText(d,{weekday:'short',day:'numeric',month:'short'})}</option>`).join('')}</optgroup>`).join('')}</select></label><button type="button" data-day="-1" aria-label="Previous day">‹</button><button type="button" data-day="1" aria-label="Next day">›</button>`;
-$('#dayb').addEventListener('change',()=>setPlace($('#citys').value,$('#days').value));$('#dayb').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)setPlace(city,DAYS[DAYS.indexOf(day)+ +b.dataset.day])});
-const packed=()=>{put();return JSON.stringify({city,day,n:seed,d:CITIES.map(c=>DAYS.map(d=>[...DB[c][d].r,...PAR.map(p=>DB[c][d].l[p])]))})},unpack=o=>{if(!o||!Array.isArray(o.d)||o.d.length!==CITIES.length||o.d.some(x=>x.length!==DAYS.length))return;eachDay((c,d,k,n)=>{const v=o.d[k][n];DB[c][d]={r:v.slice(0,8),l:Object.fromEntries(PAR.map((p,j)=>[p,v[8+j]]))}});if(DB[o.city])city=o.city;if(DAYS.includes(o.day))day=o.day;seed=+o.n||0};
+$('#dayb').innerHTML=`<label><span>City</span><select id="citys" aria-label="City">${CITIES.map(c=>`<option>${c}</option>`).join('')}</select></label><button type="button" id="dayo" aria-haspopup="dialog"></button><button type="button" data-day="-1" aria-label="Previous day">‹</button><button type="button" data-day="1" aria-label="Next day">›</button>`;
+$('#dayb').addEventListener('change',()=>{const c=$('#citys').value;follow(c);setPlace(c,day)});$('#dayb').addEventListener('click',e=>{if(e.target.closest('#dayo'))return dayPick();const b=e.target.closest('[data-day]');if(b)setPlace(city,DAYS[DAYS.indexOf(day)+ +b.dataset.day])});
+const packed=()=>{put();return JSON.stringify({city,day,n:seed,d:CITIES.map(c=>DAYS.slice(0,BASE).map(d=>[...DB[c][d].r,...PAR.map(p=>DB[c][d].l[p])]))})},unpack=o=>{if(!o||!Array.isArray(o.d)||o.d.length!==CITIES.length||o.d.some(x=>x.length!==BASE))return;eachDay((c,d,k,n)=>{if(n>=BASE)return;const v=o.d[k][n];DB[c][d]={r:v.slice(0,8),l:Object.fromEntries(PAR.map((p,j)=>[p,v[8+j]]))}});seed=+o.n||0};
+// Days after the first BASE: typed readings come back. A day that is not kept yet gets the next numbers of the same random set, if the readings came from Random numbers
+const packLater=()=>JSON.stringify({n:seed,d:Object.fromEntries(LATER.map(d=>[d,CITIES.map(c=>[...DB[c][d].r,...PAR.map(p=>DB[c][d].l[p])])]))}),
+ unpackLater=o=>{const D=o&&o.n===seed&&o.d||{},old=LATER.filter(d=>Array.isArray(D[d])&&D[d].length===CITIES.length),lastOld=DAYS[BASE-1+old.length],put1=()=>old.forEach(d=>CITIES.forEach((c,k)=>{const v=D[d][k];DB[c][d]={r:v.slice(0,8),l:Object.fromEntries(PAR.map((p,j)=>[p,v[8+j]]))}}));
+  put1();if(seed&&old.length<LATER.length&&CITIES.some(c=>DB[c][lastOld].r.some(x=>x>0))){fillDays(BASE+old.length);put1()}};
 function saveXlsx(book,name){const a=document.createElement('a');a.href=URL.createObjectURL(makeXlsx(book));a.download=name+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 // ---- reports. They work on one network that holds all cities, so inside this block M, NET, ids and the rest mean that network, not the city on screen.
-let aggDraw,cityPick;(function(NET0,M0,ids0,use0,PAR0){
+let aggDraw,cityPick,dayPick,follow;(function(NET0,M0,ids0,use0,PAR0){
 const key=(c,i)=>c+'|'+i,NET=CITIES.flatMap(c=>NET0.map(([k,n,ms,co])=>[k,`${c} ${n}`,ms.map(([i,l])=>[key(c,i),l]),co,c])),
  M={},KID={},ENT={};NET.forEach(e=>e[2].forEach(([i,l])=>{const[c,o]=i.split('|'),p=M0[o].p&&key(c,M0[o].p);M[i]={k:e[0],name:e[1],l,p,city:c};ENT[i]=e;if(p)(KID[p]=KID[p]||[]).push(i)}));
 const ids=Object.keys(M),kids=p=>KID[p]||[],E=i=>ENT[i],full=i=>`${M[i].name} ${M[i].l}`,cof=c=>NET.filter(e=>e[3]===c),PAR=CITIES.flatMap(c=>PAR0.map(p=>key(c,p))),FP=ids.filter(i=>M[i].k==='fac'),
@@ -333,8 +341,8 @@ const depth=()=>(history.state||{}).x||0,
 // Cities and Dates open in the same bottom panel as the meters. Done applies the choice; Cancel, a swipe down or the phone's Back leaves the report as it was
 let P=null;const chk=(v,t,on)=>`<label class="xo"><input type="checkbox" value="${v}" ${on?'checked':''}><span>${t}</span></label>`,
  days=(a,b)=>DAYS.indexOf(b)-DAYS.indexOf(a)+1,
- panel=(k,t,html)=>{const was=cur;cur=back=k;$('#sheet').innerHTML=`<div class="dr"><div class="grab"></div><div class="sh"><h2 id="sn">${t}<small id="xsum" role="status"></small></h2><button data-x>Cancel</button></div></div>${html}<button type="button" class="pri xok" data-ok>Done</button>`;if(was)return;
-  $('#sheet').inert=false;REST.forEach(q=>$(q).inert=true);$('#app').classList.add('open');$('#sheet').scrollTop=0;try{history.pushState({tab:'agg',x:depth(),sheet:1},'')}catch(e){}$('#sheet [data-x]').focus({preventScroll:true})},
+ panel=(k,t,html,ok=1)=>{const was=cur;cur=back=k;$('#sheet').innerHTML=`<div class="dr"><div class="grab"></div><div class="sh"><h2 id="sn">${t}<small id="xsum" role="status"></small></h2><button data-x>Cancel</button></div></div>${html}${ok?'<button type="button" class="pri xok" data-ok>Done</button>':''}`;if(was)return;
+  $('#sheet').inert=false;REST.forEach(q=>$(q).inert=true);$('#app').classList.add('open');$('#sheet').scrollTop=0;try{history.pushState({...history.state,sheet:1},'')}catch(e){}$('#sheet [data-x]').focus({preventScroll:true})},
  citySum=()=>{$('#xsum').textContent=!P.c.length?'All cities':P.c.length===1?'1 city chosen':`${P.c.length} cities chosen`;$$('#sheet .xo input').forEach(e=>e.checked=e.value?P.c.includes(e.value):!P.c.length)},
  pickCities=()=>{P={c:[...scope]};panel('XC','Cities',`<div class="xos" role="group" aria-labelledby="sn">${chk('','All cities')}${CITIES.map(c=>chk(c,c)).join('')}</div>`);citySum()},
  MONTHS=uniq(DAYS.map(d=>d.slice(0,7))).map(m=>DAYS.filter(d=>d.startsWith(m))),
@@ -342,13 +350,18 @@ let P=null;const chk=(v,t,on)=>`<label class="xo"><input type="checkbox" value="
   $$('#sheet [data-c]').forEach(e=>{const d=e.dataset.c,end=d===P.a||d===P.b;e.className=end?'on':d>P.a&&d<P.b?'mid':'';e.setAttribute('aria-pressed',end||d>P.a&&d<P.b)})},
  pickDates=()=>{P={a:aggFrom,b:aggTo,half:false};panel('XD','Dates',`<div class="xcal">${MONTHS.map((L,n)=>`<div class="xmo"><h3>${MON(L[0])}</h3><button type="button" class="xl" data-mo="${n}" aria-label="All of ${MON(L[0])}">Whole month</button></div><div class="xdy">${['S','M','T','W','T','F','S'].map(x=>`<small aria-hidden="true">${x}</small>`).join('')}${L.map((d,k)=>`<button type="button" data-c="${d}"${k?'':` style="grid-column-start:${new Date(d+'T12:00').getDay()+1}"`} aria-label="${dayText(d,{weekday:'long',day:'numeric',month:'long'})}">${+d.slice(8)}</button>`).join('')}</div>`).join('')}</div>`);
   dateSum();const b=$('.xcal'),e=$(`#sheet [data-c="${P.b}"]`);b.scrollTop+=e.getBoundingClientRect().bottom-b.getBoundingClientRect().bottom+12};
+follow=c=>{scope=[c];more={}};
+// The day of Home, Network and Summary: a calendar where one tap chooses the day and closes it
+dayPick=()=>{panel('XO','Date',`<button type="button" class="xl" data-c="${TODAY}">Today, ${dayText(TODAY,{weekday:'short',day:'numeric',month:'short'})}</button><div class="xcal">${MONTHS.map(L=>`<div class="xmo"><h3>${MON(L[0])}</h3></div><div class="xdy">${['S','M','T','W','T','F','S'].map(x=>`<small aria-hidden="true">${x}</small>`).join('')}${L.map((d,k)=>`<button type="button" data-c="${d}" class="${d===day?'on':''}" aria-pressed="${d===day}"${k?'':` style="grid-column-start:${new Date(d+'T12:00').getDay()+1}"`} aria-label="${d===TODAY?'Today, ':''}${dayText(d,{weekday:'long',day:'numeric',month:'long'})}">${+d.slice(8)}</button>`).join('')}</div>`).join('')}</div>`,0);
+ $('#xsum').textContent=`${city}, ${dayText(day,{weekday:'short',day:'numeric',month:'short'})}`;const b=$('.xcal'),e=$('.xcal .on');b.scrollTop+=e.getBoundingClientRect().bottom-b.getBoundingClientRect().bottom+12};
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||cur!=='XO')return;const d=b.dataset.c;if(d===day)close();else then(()=>setPlace(city,d))});
 $('#sheet').addEventListener('change',e=>{if(cur!=='XC')return;const c=e.target.value;P.c=!c?[]:e.target.checked?[...P.c,c]:P.c.filter(x=>x!==c);if(P.c.length===CITIES.length)P.c=[];citySum()});
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||cur!=='XC'&&cur!=='XD')return;const d=b.dataset;
  if(d.c){if(P.half&&d.c>=P.a){P.b=d.c;P.half=false}else{P.a=P.b=d.c;P.half=true}dateSum()}
  else if(d.mo){const L=MONTHS[d.mo];P={a:L[0],b:L.at(-1),half:false};dateSum()}
  else if('ok' in d){const o=P,same=cur==='XC'?CITIES.filter(c=>o.c.includes(c)).join()===scope.join():o.a===aggFrom&&o.b===aggTo;if(same)return close();
   then(()=>fresh0(()=>{if(o.c){scope=CITIES.filter(c=>o.c.includes(c));more={}}else span(o.a,o.b);render();top0()}))}});
-const close0=close;close=function(pop){const k=cur;close0(pop);const b=k==='XC'?$('#xcs'):k==='XD'?$('[data-dates]'):null;if(b)b.focus({preventScroll:true})};
+const close0=close;close=function(pop){const k=cur;close0(pop);const b=k==='XC'?$('#xcs'):k==='XD'?$('[data-dates]'):k==='XO'?$('#dayo'):null;if(b)b.focus({preventScroll:true})};
 cityPick=()=>`<button type="button" class="xcity" id="xcs" aria-haspopup="dialog" aria-label="Cities in the reports: ${cityWords()}"><span>${cityBtn()}</span></button>`;
 aggDraw=function(){const ok=aggOk(),n=DAYS.indexOf(aggFrom),q=aggTo===LAST&&n>=0?DAYS.length-n:0,Q=QS.map(x=>x[0]);saveView();if($('#xcs'))$('#xcs').outerHTML=cityPick();
  $$('[data-xt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.xt===xt));$$('[data-q]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.q===q));$('[data-dates]').setAttribute('aria-pressed',!Q.includes(q));$('#xmsg').textContent='';$('#xback').hidden=!trail.length;
@@ -375,7 +388,7 @@ let backY=null,priceY=0;const go0=go;go=function(t){const s=history.state||{};if
  else go0(t)};
 addEventListener('popstate',()=>setTimeout(()=>{const s=history.state||{};if(tab==='home'){trail=[];backY=null}if(tab!=='agg'||s.sheet)return;if(backY!==null){$('#s-agg').scrollTop=backY;backY=null}if(trail.length>depth())stepBack(depth())}));
 // After a reload the reports open again where they were
-addEventListener('DOMContentLoaded',()=>{const s=history.state||{},on=s.tab==='agg';if(!on||(s.x||0)!==trail.length)trail=[];if(s.sheet||s.deep||on)history.replaceState(on?{tab:'agg',x:trail.length}:s.tab?{tab:s.tab}:null,'');if(on)show('agg')});
+addEventListener('DOMContentLoaded',()=>{const s=history.state||{},on=s.tab==='agg';if(!on||(s.x||0)!==trail.length)trail=[];if(s.sheet||s.deep||on)history.replaceState(on?{tab:'agg',x:trail.length}:s.tab?{tab:s.tab}:null,'');if(on)show('agg');else follow(city)});
 const canShare=()=>{try{return navigator.canShare({files:[new File(['x'],'a.xlsx',{type:XT})]})}catch(e){return false}},XT='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';$('#ags').hidden=!canShare();
 const dayAt=e=>{const s=e.target.closest('svg.ln');if(!s)return;const k=s.dataset.l,c=LC[k],q=s.getBoundingClientRect(),x=(e.clientX-q.left)/q.width*s.viewBox.baseVal.width;let n=0;c.L.forEach((_,i)=>{if(Math.abs(c.X(i)-x)<Math.abs(c.X(n)-x))n=i});if(n!==c.n)readDay(k,n)};
 $('#agb').addEventListener('pointerdown',dayAt);$('#agb').addEventListener('mousedown',e=>{if(e.target.closest('svg.ln'))e.preventDefault()});$('#agb').addEventListener('pointermove',dayAt);
@@ -421,8 +434,8 @@ const book0=book;book=function(){const B=book0(),C=[['Company','Used kWh','Loss 
 const E=id=>NET.find(e=>e[2].some(m=>m[0]===id)),FM=ids.filter(i=>M[i].k==='fac'),KEY='taqa-sim-reports-v4',buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 // the last readings stay on this phone, so a page reload does not lose them
 const state=()=>({r:FM.map(i=>M[i].cur),l:{...LR}}),load=o=>{FM.forEach((i,n)=>M[i].cur=+o.r[n]||0);PAR.forEach(p=>LR[p]=[0,5,10].includes(+o.l[p])?+o.l[p]:0);balance()};
-const keep=()=>{try{localStorage.setItem(KEY,packed())}catch(e){}};
-try{const o=JSON.parse(localStorage.getItem(KEY));unpack(o)}catch(e){}here();drawDay();snap();
+const keep=()=>{try{localStorage.setItem(KEY,packed());if(LATER.length)localStorage.setItem(LKEY,packLater())}catch(e){}};
+try{const o=JSON.parse(localStorage.getItem(KEY));unpack(o);if(LATER.length)unpackLater(JSON.parse(localStorage.getItem(LKEY)))}catch(e){}here();drawDay();snap();
 tab=(history.state&&history.state.tab)||'home';let showc=false;
 const CH='<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',PE='<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>';
 const mi=ic('mt').replace('class="ic"','class="ic mi"');let bi=0;
